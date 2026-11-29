@@ -16,6 +16,7 @@ import {
 import {
   getPlatformPublicStats,
   getCvAnalysisStats,
+  getPlayerStyleOptions,
   createPlayerProfile,
   getPlayerProfile,
   getPlayerCV,
@@ -58,6 +59,7 @@ import {
   getPlayerGameReports,
   getGameReportDetails,
   updateGameReportStatus,
+  updateMatchInfo,
   getReportByAccessLink,
   respondToAccessLink,
   submitReportByAccessLink,
@@ -84,6 +86,7 @@ router.post(
 );
 // Public Platform Overview Stats (Home Page & Services Page)
 router.get('/public-stats', getPlatformPublicStats);
+router.get('/style-options', getPlayerStyleOptions);
 
 // Public CVs Page Analytics (Formation Pitch Breakdown, Nationality & Age charts)
 router.get('/cv-analytics', getCvAnalysisStats);
@@ -155,6 +158,11 @@ router.patch(
   '/me/game-reports/:reportId/complete-self',
   auth('PLAYER', 'PARENT', 'SUPER_ADMIN'),
   completeSelfGameReport,
+);
+router.patch(
+  '/me/game-reports/:reportId/match-info',
+  auth('PLAYER', 'PARENT', 'SUPER_ADMIN'),
+  updateMatchInfo,
 );
 router.post(
   '/me/game-reports/request-coach',

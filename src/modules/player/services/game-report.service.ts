@@ -29,6 +29,13 @@ export class GameReportService {
   }
 
   /**
+   * Post-payment step (all types): update match info (scores, weather, temp)
+   */
+  async updateMatchInfo(userId: string, reportId: string, payload: any, currentUser?: any) {
+    return gameReportSelfService.updateMatchInfo(userId, reportId, payload, currentUser);
+  }
+
+  /**
    * Flow 2 - Step A: "Request From Coach" (Screen 1 & 2 + Coach Selection & $3.99 Payment checkout session)
    */
   async requestCoachGameReport(userId: string, payload: any) {

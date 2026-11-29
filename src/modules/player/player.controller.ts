@@ -933,3 +933,51 @@ export const getCvAnalysisStats = catchAsync(async (req: Request, res: Response)
     data: result,
   });
 });
+
+const OUTFIELD_STYLES = [
+  'Technical',
+  'Incisive Pass',
+  'Speedster',
+  'Interceptor',
+  'Clinical Finisher',
+  'Set Piece Specialist',
+  'Acrobatic',
+  'Relentless',
+  'Trickster',
+  'Finesse Shot',
+  'Long Ball Specialist',
+  'Power Header',
+  'Block Specialist',
+  'Dribbling Wizard',
+  'Playmaker',
+  'Dead Ball Specialist',
+  'Quick Step',
+  'Whipped Cross',
+];
+
+const GK_STYLES = [
+  'Shot Stopper',
+  'Sweeper Keeper',
+  'Aerial Commander',
+  'Ball-Playing Keeper',
+  'One-on-One Specialist',
+  'Penalty Specialist',
+  'Rush Out / 1v1 Close Down',
+  'Footwork',
+  'Far Reach',
+  'Deflector',
+  'Cross Claimer',
+  'Ball-Playing Keeper · Passing',
+];
+
+export const getPlayerStyleOptions = catchAsync(async (req: Request, res: Response) => {
+  const position = String(req.query.position || '').toUpperCase();
+  const isGK = position.includes('GK') || position.includes('GOAL') || position.includes('KEEPER');
+  const styles = isGK ? GK_STYLES : OUTFIELD_STYLES;
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: 'Player style options retrieved successfully',
+    data: { styles, isGoalkeeper: isGK },
+  });
+});

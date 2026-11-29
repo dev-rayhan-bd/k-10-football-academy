@@ -344,6 +344,22 @@ export const submitReportByAccessLink = catchAsync(async (req: Request, res: Res
 });
 
 /**
+ * Update match info (scores, weather, temp) after payment — works for all report types.
+ */
+export const updateMatchInfo = catchAsync(async (req: Request, res: Response) => {
+  const userId = req.user?.userId || (req.user as any)?._id;
+  const reportId = req.params.reportId || req.params.id;
+  const result = await gameReportService.updateMatchInfo(userId, reportId, req.body, req.user);
+
+  sendResponse(res, {
+    statusCode: StatusCodes.OK,
+    success: true,
+    message: 'Match information updated successfully',
+    data: result,
+  });
+});
+
+/**
  * 12. Re-assign Rejected Game Report to another Coach / Person WITHOUT extra payment ($0 charge)
  */
 export const reassignGameReport = catchAsync(async (req: Request, res: Response) => {

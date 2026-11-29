@@ -222,10 +222,32 @@ export class PlayerCvTransformerService {
     let totalPasses = 0;
     let totalPassAccSum = 0;
     let totalTackles = 0;
+    let totalSaves = 0;
+    let totalBigSaves = 0;
+    let totalGoodPass = 0;
+    let totalBadPass = 0;
+    let totalGoalsConceded = 0;
+    let totalCleanSheets = 0;
     let wins = 0;
     let draws = 0;
     let losses = 0;
     let sumNormalizedRatings = 0;
+
+    const extractGKStatsFromMatch = (m: any) => {
+      const evArr: Array<{ eventId: string; count: number }> = m.events || [];
+      const c: Record<string, number> = {};
+      for (const ev of evArr) {
+        if (ev?.eventId) c[ev.eventId] = (c[ev.eventId] || 0) + (Number(ev.count) || 0);
+      }
+      return {
+        saves: (c['save'] || 0) + (c['save_1v1'] || 0),
+        bigSaves: c['big_save'] || 0,
+        goodPass: c['distribution_completed'] || 0,
+        badPass: c['distribution_failed'] || 0,
+        goalsConceded: c['goal_conceded'] || 0,
+        cleanSheet: c['clean_sheet'] || 0,
+      };
+    };
 
     for (let i = 0; i < totalMatches; i++) {
       const m = playedMatches[i];
@@ -234,6 +256,13 @@ export class PlayerCvTransformerService {
       totalPasses += m.passes || 0;
       totalPassAccSum += m.passAccuracy || 0;
       totalTackles += m.tackles || 0;
+      const gk = extractGKStatsFromMatch(m);
+      totalSaves += gk.saves;
+      totalBigSaves += gk.bigSaves;
+      totalGoodPass += gk.goodPass;
+      totalBadPass += gk.badPass;
+      totalGoalsConceded += gk.goalsConceded;
+      totalCleanSheets += gk.cleanSheet;
       if (m.result === 'W') wins++;
       else if (m.result === 'D') draws++;
       else if (m.result === 'L') losses++;
@@ -293,6 +322,21 @@ export class PlayerCvTransformerService {
     const careerAvgRating =
       totalMatches > 0 ? Math.round((sumNormalizedRatings / totalMatches) * 10) / 100 : 0;
 
+    const extractGKStats = (match: any) => {
+      const eventsArr: Array<{ eventId: string; count: number }> = match.events || [];
+      const counts: Record<string, number> = {};
+      for (const ev of eventsArr) {
+        if (ev?.eventId) counts[ev.eventId] = (counts[ev.eventId] || 0) + (Number(ev.count) || 0);
+      }
+      const saves = (counts['save'] || 0) + (counts['save_1v1'] || 0);
+      const bigSaves = counts['big_save'] || 0;
+      const goodPass = counts['distribution_completed'] || 0;
+      const badPass = counts['distribution_failed'] || 0;
+      const goalsConceded = counts['goal_conceded'] || 0;
+      const cleanSheet = counts['clean_sheet'] || (goalsConceded === 0 && saves > 0 ? 1 : 0);
+      return { saves, bigSaves, goodPass, badPass, goalsConceded, cleanSheet };
+    };
+
     const recentMatches = playedMatches.slice(0, 4).map((match) => {
       const r = match.coachReview?.coachRating ?? match.playerRating ?? 0;
       const r10 = r > 10 ? Math.round((r / 10) * 10) / 10 : Math.round(r * 10) / 10;
@@ -343,6 +387,8 @@ export class PlayerCvTransformerService {
           ? `${String(Math.floor(match.minutesPlayed)).padStart(2, '0')}:00`
           : '00:00');
 
+      const gkStats = extractGKStats(match);
+
       return {
         _id: match._id,
         title: awayTeam.toLowerCase().startsWith('vs') ? awayTeam : `vs ${awayTeam}`,
@@ -390,6 +436,12 @@ export class PlayerCvTransformerService {
         redCards: match.redCards ?? 0,
         accuracy: `${passAcc}%`,
         tackles: match.tackles ?? 0,
+        saves: gkStats.saves,
+        bigSaves: gkStats.bigSaves,
+        goodPass: gkStats.goodPass,
+        badPass: gkStats.badPass,
+        goalsConceded: gkStats.goalsConceded,
+        cleanSheet: gkStats.cleanSheet,
         reportPdfUrl: match.reportPdfUrl || null,
         playerInfo: match.playerInfo || null,
         coachReview: match.coachReview || null,
@@ -1102,6 +1154,12 @@ export class PlayerCvTransformerService {
           wins,
           draws,
           losses,
+          totalSaves,
+          totalBigSaves,
+          totalGoodPass,
+          totalBadPass,
+          totalGoalsConceded,
+          totalCleanSheets,
         },
       },
       recentMatches,

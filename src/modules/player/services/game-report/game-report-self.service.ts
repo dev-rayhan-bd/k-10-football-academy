@@ -371,6 +371,106 @@ export class GameReportSelfService {
       isProfessionallyVerified: false,
     };
   }
+  /**
+   * Update match info fields (scores, weather, temp) after payment for ANY report type.
+   * Called at the post-payment step regardless of self / external coach / internal coach.
+   */
+  async updateMatchInfo(userId: string, reportId: string, payload: any, currentUser?: any) {
+    if (!reportId || !Types.ObjectId.isValid(reportId)) {
+      throw new AppError(StatusCodes.BAD_REQUEST, 'Valid report ID is required');
+    }
+
+    const matchRecord = await MatchRecord.findById(reportId).populate('playerId');
+    if (!matchRecord) {
+      throw new AppError(StatusCodes.NOT_FOUND, 'Game report not found');
+    }
+
+    if (matchRecord.coachReview?.paymentStatus !== 'PAID') {
+      throw new AppError(
+        StatusCodes.PAYMENT_REQUIRED,
+        'Payment must be completed before updating match information',
+      );
+    }
+
+    const playerProfile: any = matchRecord.playerId || {};
+    const requesterRole = currentUser?.role || '';
+    if (requesterRole !== 'SUPER_ADMIN' && requesterRole !== 'ADMIN') {
+      const isDirectPlayer =
+        String(playerProfile.userId) === String(userId) ||
+        String(playerProfile._id) === String(userId);
+
+      if (!isDirectPlayer) {
+        const parentProfile = await ParentProfile.findOne({
+          $or: [
+            { userId },
+            { _id: Types.ObjectId.isValid(userId) ? new Types.ObjectId(userId) : null },
+          ],
+        });
+        const isLinkedParent =
+          parentProfile &&
+          (await ParentChild.exists({
+            parentId: parentProfile._id,
+            childPlayerId: playerProfile._id,
+          }));
+
+        if (!isLinkedParent) {
+          throw new AppError(
+            StatusCodes.FORBIDDEN,
+            'Access denied. You do not have permission to update this Game Report.',
+          );
+        }
+      }
+    }
+
+    const newHomeScore = payload.ownTeamScore ?? payload.homeScore;
+    const newAwayScore = payload.opponentTeamScore ?? payload.awayScore;
+
+    if (newHomeScore !== undefined && newHomeScore !== null && newHomeScore !== '') {
+      matchRecord.homeScore = Number(newHomeScore);
+    }
+    if (newAwayScore !== undefined && newAwayScore !== null && newAwayScore !== '') {
+      matchRecord.awayScore = Number(newAwayScore);
+    }
+    if (payload.weather !== undefined && payload.weather !== '') {
+      matchRecord.weather = payload.weather;
+    }
+    if (
+      payload.temperature !== undefined &&
+      payload.temperature !== null &&
+      payload.temperature !== ''
+    ) {
+      matchRecord.temperature = Number(payload.temperature);
+    }
+    if (payload.scoutName) matchRecord.scoutName = payload.scoutName;
+    if (payload.gameLocation || payload.location) {
+      (matchRecord as any).location = payload.gameLocation || payload.location;
+      (matchRecord as any).gameLocation = (matchRecord as any).location;
+    }
+
+    if (newHomeScore !== undefined || newAwayScore !== undefined) {
+      const hs = matchRecord.homeScore ?? 0;
+      const as_ = matchRecord.awayScore ?? 0;
+      matchRecord.result = hs > as_ ? 'W' : hs === as_ ? 'D' : 'L';
+      matchRecord.matchResult = `${matchRecord.homeTeam || 'Home'} ${hs}-${as_} ${matchRecord.awayTeam || 'Away'}`;
+    }
+
+    await matchRecord.save();
+    if (playerProfile._id) {
+      await playerCacheService.invalidatePlayerCache(playerProfile._id, playerProfile.userId);
+    }
+
+    return {
+      success: true,
+      message: 'Match information updated successfully',
+      reportId: matchRecord._id,
+      homeScore: matchRecord.homeScore,
+      awayScore: matchRecord.awayScore,
+      weather: matchRecord.weather,
+      temperature: matchRecord.temperature,
+      result: matchRecord.result,
+      matchResult: matchRecord.matchResult,
+    };
+  }
 }
 
 export const gameReportSelfService = new GameReportSelfService();

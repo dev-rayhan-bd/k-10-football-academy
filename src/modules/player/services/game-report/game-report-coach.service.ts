@@ -15,6 +15,7 @@ import {
   mapStatsAndEventsToMatchEvents,
   parseTimerInput,
   deriveMatchSummaryFromEvents,
+  applyMatchInfoFields,
 } from './game-report.utils';
 import { gameReportPdfService } from './game-report-pdf.service';
 
@@ -87,6 +88,7 @@ export class GameReportCoachService {
     matchRecord.categoryRatings = perfResult.categoryRatings as any;
 
     Object.assign(matchRecord, deriveMatchSummaryFromEvents(events, stats));
+    applyMatchInfoFields(matchRecord, payload);
 
     if (matchRecord.coachReview) {
       matchRecord.coachReview.status = 'COMPLETED';

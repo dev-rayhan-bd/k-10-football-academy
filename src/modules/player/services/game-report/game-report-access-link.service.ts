@@ -17,6 +17,7 @@ import {
   mapStatsAndEventsToMatchEvents,
   parseTimerInput,
   deriveMatchSummaryFromEvents,
+  applyMatchInfoFields,
 } from './game-report.utils';
 import { gameReportPdfService } from './game-report-pdf.service';
 import { ParentChild, ParentProfile } from '@/modules/parent/parent.model';
@@ -313,6 +314,7 @@ export class GameReportAccessLinkService {
     report.categoryScores = perfResult.categoryAdjustedScores as any;
     report.categoryRatings = perfResult.categoryRatings as any;
     Object.assign(report, deriveMatchSummaryFromEvents(events, stats));
+    applyMatchInfoFields(report, payload);
     report.authorName = resolvedEvaluatorName;
     report.authorRole = 'COACH';
     report.isProfessionallyVerified = true;

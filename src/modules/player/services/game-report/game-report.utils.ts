@@ -257,3 +257,48 @@ export async function resolveOrCreatePlayerProfile(userId: string, payload: any)
 
   return playerProfile;
 }
+
+/**
+ * Apply match information fields (scores, weather, temperature, result, location)
+ * onto a MatchRecord document before PDF generation and persistence.
+ */
+export function applyMatchInfoFields(matchRecord: any, payload: any): void {
+  if (!payload || typeof payload !== 'object') return;
+
+  const newHomeScore = payload.ownTeamScore ?? payload.homeScore;
+  const newAwayScore = payload.opponentTeamScore ?? payload.awayScore;
+
+  if (newHomeScore !== undefined && newHomeScore !== null && newHomeScore !== '') {
+    matchRecord.homeScore = Number(newHomeScore);
+  }
+  if (newAwayScore !== undefined && newAwayScore !== null && newAwayScore !== '') {
+    matchRecord.awayScore = Number(newAwayScore);
+  }
+  if (payload.weather !== undefined && payload.weather !== '') {
+    matchRecord.weather = payload.weather;
+  }
+  if (
+    payload.temperature !== undefined &&
+    payload.temperature !== null &&
+    payload.temperature !== ''
+  ) {
+    matchRecord.temperature = Number(payload.temperature);
+  }
+  if (payload.scoutName) matchRecord.scoutName = payload.scoutName;
+  if (payload.gameLocation || payload.location) {
+    matchRecord.location = payload.gameLocation || payload.location;
+    matchRecord.gameLocation = matchRecord.location;
+  }
+
+  if (newHomeScore !== undefined || newAwayScore !== undefined) {
+    const hs = matchRecord.homeScore ?? 0;
+    const as_ = matchRecord.awayScore ?? 0;
+    matchRecord.result = hs > as_ ? 'W' : hs === as_ ? 'D' : 'L';
+    matchRecord.matchResult =
+      payload.matchResult && String(payload.matchResult).trim() !== ''
+        ? String(payload.matchResult).trim()
+        : `${matchRecord.homeTeam || 'Home'} ${hs}-${as_} ${matchRecord.awayTeam || 'Away'}`;
+  } else if (payload.matchResult && String(payload.matchResult).trim() !== '') {
+    matchRecord.matchResult = String(payload.matchResult).trim();
+  }
+}

@@ -14,6 +14,7 @@ import {
   parseTimerInput,
   resolveOrCreatePlayerProfile,
   deriveMatchSummaryFromEvents,
+  applyMatchInfoFields,
 } from './game-report.utils';
 import { gameReportPdfService } from './game-report-pdf.service';
 
@@ -325,6 +326,7 @@ export class GameReportSelfService {
     matchRecord.categoryRatings = perfResult.categoryRatings as any;
 
     Object.assign(matchRecord, deriveMatchSummaryFromEvents(events, stats));
+    applyMatchInfoFields(matchRecord, payload);
 
     matchRecord.isProfessionallyVerified = false;
     matchRecord.authorRole = currentUser?.role || 'PARENT';
@@ -422,37 +424,7 @@ export class GameReportSelfService {
       }
     }
 
-    const newHomeScore = payload.ownTeamScore ?? payload.homeScore;
-    const newAwayScore = payload.opponentTeamScore ?? payload.awayScore;
-
-    if (newHomeScore !== undefined && newHomeScore !== null && newHomeScore !== '') {
-      matchRecord.homeScore = Number(newHomeScore);
-    }
-    if (newAwayScore !== undefined && newAwayScore !== null && newAwayScore !== '') {
-      matchRecord.awayScore = Number(newAwayScore);
-    }
-    if (payload.weather !== undefined && payload.weather !== '') {
-      matchRecord.weather = payload.weather;
-    }
-    if (
-      payload.temperature !== undefined &&
-      payload.temperature !== null &&
-      payload.temperature !== ''
-    ) {
-      matchRecord.temperature = Number(payload.temperature);
-    }
-    if (payload.scoutName) matchRecord.scoutName = payload.scoutName;
-    if (payload.gameLocation || payload.location) {
-      (matchRecord as any).location = payload.gameLocation || payload.location;
-      (matchRecord as any).gameLocation = (matchRecord as any).location;
-    }
-
-    if (newHomeScore !== undefined || newAwayScore !== undefined) {
-      const hs = matchRecord.homeScore ?? 0;
-      const as_ = matchRecord.awayScore ?? 0;
-      matchRecord.result = hs > as_ ? 'W' : hs === as_ ? 'D' : 'L';
-      matchRecord.matchResult = `${matchRecord.homeTeam || 'Home'} ${hs}-${as_} ${matchRecord.awayTeam || 'Away'}`;
-    }
+    applyMatchInfoFields(matchRecord, payload);
 
     await matchRecord.save();
     if (playerProfile._id) {

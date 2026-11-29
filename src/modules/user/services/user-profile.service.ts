@@ -2,6 +2,7 @@ import { StatusCodes } from 'http-status-codes';
 import { IUser, IUserDocument } from '../user.interface';
 import { userRepository } from '../user.repository';
 import { AppError } from '@/utils/AppError';
+import { parseFlexibleDate, calculateAgeFromDate } from '@/utils/date.util';
 import { AcademyProfile } from '@/modules/academy/academy.model';
 import { CoachProfile, TacticalFormation } from '@/modules/coach/coach.model';
 import { ClubProfile, ClubFavourite } from '@/modules/club/club.model';
@@ -225,7 +226,11 @@ export class UserProfileService {
       updateData.yearsExperience = Number(updateData.yearsExperience);
     }
     if (updateData.dateOfBirth) {
-      updateData.dateOfBirth = new Date(updateData.dateOfBirth);
+      const parsedDob = parseFlexibleDate(updateData.dateOfBirth);
+      if (!parsedDob) {
+        throw new AppError(400, 'Invalid dateOfBirth format. Use YYYY-MM-DD or DD/MM/YYYY.');
+      }
+      updateData.dateOfBirth = parsedDob;
     }
 
     // 1. Update User document
@@ -254,9 +259,11 @@ export class UserProfileService {
         playerUpdate.totalLikes = Number(updateData.totalLikes);
       if (updateData.country !== undefined) playerUpdate.country = updateData.country;
       if (updateData.dateOfBirth) {
-        playerUpdate.dateOfBirth = new Date(updateData.dateOfBirth);
-        const birthYear = new Date(updateData.dateOfBirth).getFullYear();
-        if (!isNaN(birthYear)) playerUpdate.age = new Date().getFullYear() - birthYear;
+        const parsedDob = parseFlexibleDate(updateData.dateOfBirth);
+        if (parsedDob) {
+          playerUpdate.dateOfBirth = parsedDob;
+          playerUpdate.age = calculateAgeFromDate(parsedDob);
+        }
       }
       if (updateData.avatar) playerUpdate.profileImage = updateData.avatar;
 

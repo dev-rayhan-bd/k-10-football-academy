@@ -1,5 +1,6 @@
 import { Types } from 'mongoose';
 import { AppError } from '@/utils/AppError';
+import { parseFlexibleDate, calculateAgeFromDate } from '@/utils/date.util';
 import { IPlayerProfile, ALLOWED_PLAYER_STYLES } from '../player.interface';
 import {
   PlayerProfile,
@@ -423,27 +424,16 @@ export class PlayerProfileService {
     }
 
     if (payload.dateOfBirth) {
-      const dob = new Date(payload.dateOfBirth);
-      if (!isNaN(dob.getTime())) {
-        payload.dateOfBirth = dob;
-        const today = new Date();
-        let calculatedAge = today.getFullYear() - dob.getFullYear();
-        const m = today.getMonth() - dob.getMonth();
-        if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
-          calculatedAge--;
-        }
-        payload.age = Math.max(0, calculatedAge);
+      const dob = parseFlexibleDate(payload.dateOfBirth);
+      if (!dob) {
+        throw new AppError(400, 'Invalid dateOfBirth format. Use YYYY-MM-DD or DD/MM/YYYY.');
       }
+      payload.dateOfBirth = dob;
+      payload.age = calculateAgeFromDate(dob);
     } else if (existing.dateOfBirth && (payload.age === undefined || payload.age === '')) {
-      const dob = new Date(existing.dateOfBirth);
-      if (!isNaN(dob.getTime())) {
-        const today = new Date();
-        let calculatedAge = today.getFullYear() - dob.getFullYear();
-        const m = today.getMonth() - dob.getMonth();
-        if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) {
-          calculatedAge--;
-        }
-        payload.age = Math.max(0, calculatedAge);
+      const dob = parseFlexibleDate(existing.dateOfBirth);
+      if (dob) {
+        payload.age = calculateAgeFromDate(dob);
       }
     }
 

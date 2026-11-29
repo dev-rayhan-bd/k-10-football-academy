@@ -300,6 +300,14 @@ const PlayerAttributesSchema = new Schema<IPlayerAttributesDocument>(
     clearance: { type: Number, default: 50 },
     pressing: { type: Number, default: 50 },
     defensiveAwareness: { type: Number, default: 50 },
+
+    // Goalkeeper Defending (8)
+    reflexes: { type: Number, default: 50 },
+    handling: { type: Number, default: 50 },
+    aerialCommand: { type: Number, default: 50 },
+    diving: { type: Number, default: 50 },
+    kicking: { type: Number, default: 50 },
+    communication: { type: Number, default: 50 },
   },
   { strict: false, timestamps: true },
 );

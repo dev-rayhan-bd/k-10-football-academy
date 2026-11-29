@@ -750,14 +750,26 @@ export class PlayerCvTransformerService {
       defending: defScore,
       physical: phyScore,
       heading: headingScoreVal,
+      ...(isGK
+        ? {
+            reflexes: driScore,
+            handling: shoScore,
+            positioning: phyScore,
+            speed: defScore,
+            diving: pacScore,
+            kicking: pasScore,
+            communication: headingScoreVal,
+          }
+        : {}),
       items: isGK
         ? [
-            { key: 'diving', label: 'DIVING', value: pacScore },
-            { key: 'handling', label: 'HANDLING', value: shoScore },
-            { key: 'kicking', label: 'KICKING', value: pasScore },
             { key: 'reflexes', label: 'REFLEXES', value: driScore },
-            { key: 'speed', label: 'SPEED', value: defScore },
+            { key: 'handling', label: 'HANDLING', value: shoScore },
             { key: 'positioning', label: 'POSITIONING', value: phyScore },
+            { key: 'speed', label: 'SPEED', value: defScore },
+            { key: 'diving', label: 'DIVING', value: pacScore },
+            { key: 'kicking', label: 'KICKING', value: pasScore },
+            { key: 'communication', label: 'COMMUNICATION', value: headingScoreVal },
           ]
         : [
             { key: 'pace', label: 'PACE', value: pacScore },
@@ -796,6 +808,7 @@ export class PlayerCvTransformerService {
       han: isGK ? shoScore : undefined,
       kic: isGK ? pasScore : undefined,
       ref: isGK ? driScore : undefined,
+      spd: isGK ? defScore : undefined,
       spe: isGK ? defScore : undefined,
       pos: isGK ? phyScore : undefined,
       cardImage: cleanCardImageForCard,

@@ -83,21 +83,45 @@ export class PlayerAttributeService {
       weakFoot: pick(raw.weakFoot, raw.ballControl, raw.shortPassing),
     };
 
-    const defending = {
-      standingTackle: pick(raw.standingTackle, raw.tackling, raw.oneOnOne),
-      slidingTackle: pick(raw.slidingTackle, raw.tackling, raw.oneOnOne),
-      interception: pick(raw.interception, raw.interceptions, raw.positioning, raw.anticipation),
-      marking: pick(raw.marking, raw.oneOnOne, raw.positioning),
-      aerialDuels: pick(raw.aerialDuels, raw.aerialAbility, raw.heading),
-      clearance: pick(raw.clearance, raw.positioning, raw.tackling, raw.oneOnOne),
-      pressing: pick(raw.pressing, raw.stamina, raw.oneOnOne, raw.offTheBall),
-      defensiveAwareness: pick(
-        raw.defensiveAwareness,
-        raw.positioning,
-        raw.awareness,
-        raw.oneOnOne,
-      ),
-    };
+    const isGK =
+      String(position || '')
+        .toUpperCase()
+        .includes('GK') ||
+      String(position || '')
+        .toUpperCase()
+        .includes('GOAL');
+
+    const defending: Record<string, number> = isGK
+      ? {
+          reflexes: pick(raw.reflexes, raw.oneOnOne, raw.reactions),
+          handling: pick(raw.handling, raw.ballControl, raw.catching),
+          positioning: pick(raw.positioning, raw.defensiveAwareness, raw.attPosition),
+          aerialCommand: pick(raw.aerialCommand, raw.aerialDuels, raw.aerialAbility, raw.jumping),
+          diving: pick(raw.diving, raw.agility, raw.oneOnOne),
+          kicking: pick(raw.kicking, raw.longPassing, raw.shortPassing, raw.shotPower),
+          communication: pick(raw.communication, raw.leadership, raw.teamwork),
+          anticipation: pick(raw.anticipation, raw.interceptions, raw.vision),
+        }
+      : {
+          standingTackle: pick(raw.standingTackle, raw.tackling, raw.oneOnOne),
+          slidingTackle: pick(raw.slidingTackle, raw.tackling, raw.oneOnOne),
+          interception: pick(
+            raw.interception,
+            raw.interceptions,
+            raw.positioning,
+            raw.anticipation,
+          ),
+          marking: pick(raw.marking, raw.oneOnOne, raw.positioning),
+          aerialDuels: pick(raw.aerialDuels, raw.aerialAbility, raw.heading),
+          clearance: pick(raw.clearance, raw.positioning, raw.tackling, raw.oneOnOne),
+          pressing: pick(raw.pressing, raw.stamina, raw.oneOnOne, raw.offTheBall),
+          defensiveAwareness: pick(
+            raw.defensiveAwareness,
+            raw.positioning,
+            raw.awareness,
+            raw.oneOnOne,
+          ),
+        };
 
     const normPos = normalizePositionKey(position || 'CM');
     const coefficients = POSITION_ATTRIBUTE_COEFFICIENTS[normPos] || {};
@@ -200,6 +224,11 @@ export class PlayerAttributeService {
     }
     if (flattenedPayload.heading !== undefined && flattenedPayload.headingAccuracy === undefined) {
       flattenedPayload.headingAccuracy = flattenedPayload.heading;
+    }
+    const commVal = options?.cardStats?.communication ?? flattenedPayload.communication;
+    if (commVal !== undefined && commVal !== null && commVal !== '') {
+      flattenedPayload.heading = Number(commVal);
+      flattenedPayload.headingAccuracy = Number(commVal);
     }
     if (
       flattenedPayload.interception !== undefined &&
@@ -313,6 +342,12 @@ export class PlayerAttributeService {
       dribbling: 'dri',
       defending: 'def',
       physical: 'phy',
+      diving: 'pac',
+      handling: 'sho',
+      kicking: 'pas',
+      reflexes: 'dri',
+      speed: 'def',
+      positioning: 'phy',
     };
     for (const [alias, stat] of Object.entries(CARD_STAT_ALIASES)) {
       const raw = options?.cardStats?.[alias];

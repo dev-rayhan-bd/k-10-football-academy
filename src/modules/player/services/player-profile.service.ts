@@ -296,6 +296,7 @@ export class PlayerProfileService {
         han: isGK ? sho : undefined,
         kic: isGK ? pas : undefined,
         ref: isGK ? dri : undefined,
+        spd: isGK ? def : undefined,
         spe: isGK ? def : undefined,
         pos: isGK ? phy : undefined,
         cardImage:

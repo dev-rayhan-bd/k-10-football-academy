@@ -6,6 +6,7 @@ export type MatchResult = 'W' | 'D' | 'L';
 export type ValidationStatus = 'ASSIGNED' | 'REQUESTED' | 'REVIEWED' | 'EXPIRED';
 
 export const ALLOWED_PLAYER_STYLES = [
+  // Outfield styles
   'Technical',
   'Finesse Shot',
   'Incisive Pass',
@@ -24,6 +25,19 @@ export const ALLOWED_PLAYER_STYLES = [
   'Quick Step',
   'Trickster',
   'Whipped Cross',
+  // Goalkeeper styles
+  'Shot Stopper',
+  'Sweeper Keeper',
+  'Aerial Commander',
+  'Ball-Playing Keeper',
+  'One-on-One Specialist',
+  'Penalty Specialist',
+  'Rush Out / 1v1 Close Down',
+  'Footwork',
+  'Far Reach',
+  'Deflector',
+  'Cross Claimer',
+  'Ball-Playing Keeper · Passing',
 ] as const;
 
 export type PlayerStyle = (typeof ALLOWED_PLAYER_STYLES)[number];

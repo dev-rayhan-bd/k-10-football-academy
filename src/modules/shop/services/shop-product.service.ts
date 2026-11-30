@@ -125,15 +125,19 @@ export class ShopProductService {
     }
 
     // 9. Link to Academy if user has academy
+    const userOwnId = user?.userId || user?._id || user?.id;
     let academyId: Types.ObjectId | undefined = undefined;
     if (payload.academyId && Types.ObjectId.isValid(payload.academyId)) {
       academyId = new Types.ObjectId(payload.academyId);
     } else if (user) {
       if (user.academyId && Types.ObjectId.isValid(user.academyId)) {
         academyId = new Types.ObjectId(user.academyId);
-      } else {
+      } else if (userOwnId && Types.ObjectId.isValid(String(userOwnId))) {
         const academyDoc = await AcademyProfile.findOne({
-          $or: [{ userId: user._id || user.id }, { _id: user._id || user.id }],
+          $or: [
+            { userId: new Types.ObjectId(String(userOwnId)) },
+            { _id: new Types.ObjectId(String(userOwnId)) },
+          ],
         });
         if (academyDoc) academyId = academyDoc._id as Types.ObjectId;
       }
@@ -143,7 +147,9 @@ export class ShopProductService {
       const academyDoc = await AcademyProfile.findOne({
         $or: [
           ...(academyId ? [{ _id: academyId }] : []),
-          ...(user ? [{ userId: user._id || user.id }, { _id: user._id || user.id }] : []),
+          ...(userOwnId && Types.ObjectId.isValid(String(userOwnId))
+            ? [{ userId: new Types.ObjectId(String(userOwnId)) }]
+            : []),
         ],
       });
       const currentPlan = academyDoc?.currentPlan || 'FREE';
@@ -158,7 +164,10 @@ export class ShopProductService {
 
     const newProduct = await ShopProduct.create({
       academyId,
-      userId: user?._id || user?.id,
+      userId:
+        userOwnId && Types.ObjectId.isValid(String(userOwnId))
+          ? new Types.ObjectId(String(userOwnId))
+          : undefined,
       productName: name,
       title: name,
       slug: finalSlug,

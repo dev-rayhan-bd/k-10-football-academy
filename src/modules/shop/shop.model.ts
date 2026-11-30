@@ -86,6 +86,7 @@ ShopProductSchema.index({ stockStatus: 1, isActive: 1 });
 const ShopOrderSchema = new Schema<IShopOrderDocument>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    academyId: { type: Schema.Types.ObjectId, ref: 'AcademyProfile', index: true },
     orderNumber: { type: String, required: true, unique: true },
     items: [
       {

@@ -149,6 +149,7 @@ export class ShopOrderService {
     // Create Order with PENDING status
     const order = await ShopOrder.create({
       userId: user._id,
+      ...(singleAcademyId ? { academyId: singleAcademyId } : {}),
       orderNumber,
       items: validatedItems.map((it) => ({
         productId: it.productId,
@@ -368,19 +369,28 @@ export class ShopOrderService {
     if (updatedOrder) {
       try {
         const academyShareMap = new Map<string, number>();
-        for (const item of updatedOrder.items) {
-          const prod = await ShopProduct.findById(item.productId).lean();
-          if (prod) {
-            let acadId = prod.academyId?.toString();
-            if (!acadId && prod.userId) {
-              const acadDoc = await AcademyProfile.findOne({ userId: prod.userId })
-                .select('_id')
-                .lean();
-              if (acadDoc) acadId = acadDoc._id.toString();
-            }
-            if (acadId) {
-              const lineTotal = (Number(item.price) || 0) * (Number(item.quantity) || 1);
-              academyShareMap.set(acadId, (academyShareMap.get(acadId) || 0) + lineTotal);
+
+        // Primary: use academyId stored on the order itself
+        const orderAcadId = (updatedOrder as any).academyId?.toString();
+        if (orderAcadId) {
+          const totalAmount = Number(updatedOrder.totalAmount) || 0;
+          if (totalAmount > 0) academyShareMap.set(orderAcadId, totalAmount);
+        } else {
+          // Fallback: resolve academy from each product
+          for (const item of updatedOrder.items) {
+            const prod = await ShopProduct.findById(item.productId).lean();
+            if (prod) {
+              let acadId = prod.academyId?.toString();
+              if (!acadId && prod.userId) {
+                const acadDoc = await AcademyProfile.findOne({ userId: prod.userId })
+                  .select('_id')
+                  .lean();
+                if (acadDoc) acadId = acadDoc._id.toString();
+              }
+              if (acadId) {
+                const lineTotal = (Number(item.price) || 0) * (Number(item.quantity) || 1);
+                academyShareMap.set(acadId, (academyShareMap.get(acadId) || 0) + lineTotal);
+              }
             }
           }
         }
@@ -408,6 +418,26 @@ export class ShopOrderService {
             transactionId: updatedOrder.stripePaymentIntentId || updatedOrder.stripeSessionId || '',
             notes: `Shop Order #${updatedOrder.orderNumber}`,
           });
+
+          // 3. Notify the academy about the new paid order
+          const acadProfile = await AcademyProfile.findById(acadId).select('userId').lean();
+          const acadUserId = (acadProfile as any)?.userId?.toString();
+          if (acadUserId) {
+            await notificationService
+              .createNotification({
+                recipientId: acadUserId,
+                recipientRole: 'ACADEMY',
+                title: 'New Shop Order Received 🛒',
+                message: `A new order #${updatedOrder.orderNumber} has been placed and payment confirmed ($${parseFloat(amount.toFixed(2)).toFixed(2)}). Check your orders to process it.`,
+                type: 'ORDER_CONFIRMED',
+                data: {
+                  orderId: updatedOrder._id,
+                  orderNumber: updatedOrder.orderNumber,
+                  amount,
+                },
+              })
+              .catch(() => {});
+          }
         }
       } catch (err: any) {
         logger.error({ err }, 'Error recording ShopOrder revenue for Academy');
@@ -509,21 +539,26 @@ export class ShopOrderService {
       : null;
     const academyIdObj = academyProfile ? (academyProfile as any)._id : null;
 
-    // Find all products by this academy via userId OR academyId
+    // Find all products by this academy via userId OR academyId (for product-based fallback)
     const productFilter: any = { $or: [] };
     if (userIdObj) productFilter.$or.push({ userId: userIdObj });
     if (academyIdObj) productFilter.$or.push({ academyId: academyIdObj });
-    if (!productFilter.$or.length)
-      return { orders: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 } };
 
-    const academyProducts = await ShopProduct.find(productFilter).select('_id').lean();
+    const academyProducts = productFilter.$or.length
+      ? await ShopProduct.find(productFilter).select('_id').lean()
+      : [];
+    const productIds = academyProducts.map((p) => p._id);
 
-    if (academyProducts.length === 0) {
+    // Build order filter: match by stored academyId (new orders) OR by product membership (legacy)
+    const orderConditions: any[] = [];
+    if (academyIdObj) orderConditions.push({ academyId: academyIdObj });
+    if (productIds.length) orderConditions.push({ 'items.productId': { $in: productIds } });
+
+    if (!orderConditions.length) {
       return { orders: [], meta: { page: 1, limit: 10, total: 0, totalPages: 1 } };
     }
 
-    const productIds = academyProducts.map((p) => p._id);
-    const filter: any = { 'items.productId': { $in: productIds } };
+    const filter: any = { $or: orderConditions };
 
     if (query.status) filter.paymentStatus = query.status.toUpperCase();
     if (query.orderStatus) filter.orderStatus = query.orderStatus.toUpperCase();

@@ -47,6 +47,7 @@ export interface IShopOrderItem {
 
 export interface IShopOrder {
   userId: Types.ObjectId;
+  academyId?: Types.ObjectId;
   orderNumber: string;
   items: IShopOrderItem[];
   totalAmount: number;

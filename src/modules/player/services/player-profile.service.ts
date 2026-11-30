@@ -10,6 +10,7 @@ import {
   FifaCardStats,
 } from '../player.model';
 import { PlayerEvaluation, AcademyProfile } from '@/modules/academy/academy.model';
+import { EVALUATION_CYCLE_KEY } from '@/modules/academy/services/evaluation-rules';
 import { ClubFavourite } from '@/modules/club/club.model';
 import { ParentProfile, ParentChild } from '@/modules/parent/parent.model';
 import { UserModel } from '@/modules/user/user.model';
@@ -333,7 +334,7 @@ export class PlayerProfileService {
         overallRating: obj.playerEvaluation?.overallRating ?? obj.overallRating ?? 50,
         lastEvaluationDate: obj.playerEvaluation?.lastEvaluationDate ?? null,
         nextEvaluationDue: obj.playerEvaluation?.nextEvaluationDue ?? null,
-        evaluationCycle: '4_MONTHS',
+        evaluationCycle: EVALUATION_CYCLE_KEY,
       };
       return playerCvService.applySafeguarding(obj, viewer);
     });

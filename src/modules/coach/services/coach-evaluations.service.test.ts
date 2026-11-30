@@ -156,7 +156,7 @@ describe('Coach evaluation uses the same recalculation as a player profile edit'
     expect(evaluation.save).not.toHaveBeenCalled();
   });
 
-  it('sets the next evaluation 4 months ahead', async () => {
+  it('sets the next evaluation 3 months ahead', async () => {
     const evaluation = makeEvaluation();
     (PlayerEvaluation.findById as jest.Mock).mockResolvedValue(evaluation);
     jest
@@ -170,7 +170,7 @@ describe('Coach evaluation uses the same recalculation as a player profile edit'
     );
     const due = (evaluation as any).nextEvaluationDue as Date;
     const expected = new Date((evaluation as any).evaluationDate);
-    expected.setMonth(expected.getMonth() + 4);
+    expected.setMonth(expected.getMonth() + 3);
     expect(due.getTime()).toBe(expected.getTime());
   });
 

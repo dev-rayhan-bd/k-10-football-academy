@@ -11,6 +11,7 @@ import { NotificationService } from '@/modules/notification/notification.service
 import {
   EVALUATION_CYCLE_KEY,
   EVALUATION_CYCLE_LABEL,
+  EVALUATION_CYCLE_MONTHS,
   addEvaluationCycle,
   assertCanViewEvaluation,
   effectiveEvaluationStatus,
@@ -475,7 +476,7 @@ export class CoachEvaluationsService {
         recipientId: player.userId,
         recipientRole: 'PLAYER',
         title: 'Player Evaluation Completed',
-        message: `Coach ${coach.fullName || ''} has completed your 4-month progress evaluation. Overall Rating: ${overallRating}/100.`,
+        message: `Coach ${coach.fullName || ''} has completed your ${EVALUATION_CYCLE_MONTHS}-month progress evaluation. Overall Rating: ${overallRating}/100.`,
         type: 'PLAYER_EVALUATION_COMPLETED',
         data: { evaluationId: evaluation._id, overallRating },
       });

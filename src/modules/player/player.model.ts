@@ -128,7 +128,7 @@ const PlayerProfileSchema = new Schema<IPlayerProfileDocument>(
       overallRating: { type: Number },
       lastEvaluationDate: { type: Date },
       nextEvaluationDue: { type: Date },
-      evaluationCycle: { type: String, default: '4_MONTHS' },
+      evaluationCycle: { type: String, default: '3_MONTHS' },
     },
     coachVerification: {
       isVerified: { type: Boolean, default: false },

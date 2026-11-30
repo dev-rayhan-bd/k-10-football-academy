@@ -1078,7 +1078,7 @@ export class AcademyDashboardService {
     const DAY_MS = 24 * 60 * 60 * 1000;
 
     // Evaluations of this academy, latest record per player, status computed at read time
-    // (4-month cycle: NEED_EVALUATION | EVALUATED | EXPIRED)
+    // (3-month cycle: NEED_EVALUATION | EVALUATED | EXPIRED)
     const academyEvaluations = await PlayerEvaluation.find({
       $or: [{ academyId: academy._id }, { playerId: { $in: academyPlayerIds } }],
     })
@@ -1257,7 +1257,7 @@ export class AcademyDashboardService {
     }));
 
     // 4. ANALYTICS - PLAYER EVALUATION STATUS (Donut/Pie Chart)
-    // latest evaluation per player, status computed with the 4-month rule
+    // latest evaluation per player, status computed with the 3-month rule
     let evaluatedCount = 0;
     let needEvaluationCount = 0;
     let expiredCount = 0;

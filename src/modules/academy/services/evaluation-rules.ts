@@ -4,10 +4,10 @@ import { AcademyProfile, Team } from '../academy.model';
 import { CoachProfile } from '@/modules/coach/coach.model';
 import { PlayerProfile } from '@/modules/player/player.model';
 
-/** Player evaluations are valid for 4 months (client rule). */
-export const EVALUATION_CYCLE_MONTHS = 4;
-export const EVALUATION_CYCLE_KEY = '4_MONTHS';
-export const EVALUATION_CYCLE_LABEL = '4-Month Progress Evaluation';
+/** Player evaluations are valid for 3 months (client rule). */
+export const EVALUATION_CYCLE_MONTHS = 3;
+export const EVALUATION_CYCLE_KEY = '3_MONTHS';
+export const EVALUATION_CYCLE_LABEL = '3-Month Progress Evaluation';
 
 /** Client-given grade → score values. */
 export const EVALUATION_GRADE_SCORES = {

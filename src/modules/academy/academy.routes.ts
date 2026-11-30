@@ -272,7 +272,7 @@ router.put(
 );
 
 // ==========================================
-// 4-MONTH PLAYER EVALUATION & REMINDER FLOW
+// 3-MONTH PLAYER EVALUATION & REMINDER FLOW
 // ==========================================
 router.get('/evaluations/dashboard', auth('ACADEMY', 'SUPER_ADMIN'), getEvaluationDashboard);
 router.get(

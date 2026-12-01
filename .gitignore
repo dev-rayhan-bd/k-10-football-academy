@@ -7,6 +7,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 coverage/
+# Local-only compose tweaks (e.g. publishing mongo/redis ports for Compass).
+# Never commit: the tracked compose file must stay hardened for production.
+docker-compose.override.yml
 .DS_Store
 .agents
 

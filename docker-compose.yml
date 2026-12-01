@@ -5,13 +5,21 @@ services:
       dockerfile: Dockerfile
     container_name: k10_football_app
     restart: always
+    # Must match PORT below. Once nginx fronts this on the host, narrow it to
+    # "127.0.0.1:5000:5000" -- Docker's iptables rules publish 0.0.0.0 bindings
+    # publicly regardless of UFW, so only the AWS security group gates it today.
     ports:
-      - "5005:5005"
+      - "5000:5000"
     env_file:
       - .env
     environment:
       - NODE_ENV=production
-      - DATABASE_URL=mongodb://mongodb:27017/k10_football
+      # Pinned here so the published port can never drift from the port the
+      # app actually listens on (compose `environment` overrides `.env`).
+      - PORT=5000
+      # DATABASE_URL is deliberately NOT set here. Production points at Atlas
+      # via .env, and an override here would silently win over it and send the
+      # app to an empty local database instead.
       - REDIS_HOST=redis
     depends_on:
       mongodb:
@@ -25,8 +33,8 @@ services:
     image: mongo:7.0
     container_name: k10_football_mongodb
     restart: always
-    ports:
-      - "27017:27017"
+    # No host port: reachable only inside k10_network as `mongodb:27017`.
+    # For admin access use an SSH tunnel, not a published port.
     volumes:
       - mongodb_data:/data/db
     networks:
@@ -41,8 +49,7 @@ services:
     image: redis:7-alpine
     container_name: k10_football_redis
     restart: always
-    ports:
-      - "6379:6379"
+    # No host port: reachable only inside k10_network as `redis:6379`.
     volumes:
       - redis_data:/data
     networks:

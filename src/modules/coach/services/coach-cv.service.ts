@@ -551,8 +551,15 @@ export class CoachCvService {
           ? doc.cardPhoto
           : '';
 
+    // The club marked current in the career timeline is the one shown on the card/profile
+    const currentClubEntry = (doc.clubHistory || []).find((c: any) => c.isCurrent);
+    const cardClubName = currentClubEntry?.clubName || doc.currentClub || '';
+    const cardClubLogo = currentClubEntry?.logoUrl || doc.clubLogo || '';
+
     const coachCardStats = {
       rating: overallScore,
+      currentClub: cardClubName,
+      clubLogo: cardClubLogo,
       overallRating: overallScore,
       role: rawCardStats.role || 'MAN',
       position: rawCardStats.role || 'MAN',
@@ -604,8 +611,8 @@ export class CoachCvService {
       completionPercentage,
       speciality: doc.speciality || '',
       licenseStatus: doc.licenseStatus || '',
-      currentClub: doc.currentClub || '',
-      clubLogo: doc.clubLogo,
+      currentClub: cardClubName,
+      clubLogo: cardClubLogo,
       profileImage: doc.profileImage || user.avatar,
       coverImage: doc.coverImage,
       cardImage: cleanCoachCardImage || doc.profileImage || user.avatar || '',

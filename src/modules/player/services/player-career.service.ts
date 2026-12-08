@@ -115,6 +115,19 @@ export function validateClubHistoryTimeline(clubHistory: any[]): void {
 }
 
 export class PlayerCareerService {
+  /**
+   * No club in the timeline is marked current any more: drop the stale current club
+   * so profile and FIFA card stop showing it. A player registered with an academy
+   * keeps the academy as current club (the CV falls back to the academy name).
+   */
+  private async clearCurrentClub(profile: any) {
+    if (profile.academyId) return;
+    if (!profile.currentClub && !profile.clubLogo) return;
+    profile.currentClub = '';
+    profile.clubLogo = '';
+    await UserModel.findByIdAndUpdate(profile.userId, { currentClub: '' });
+  }
+
   private async getOrCreateProfile(playerId: string) {
     let profile = await PlayerProfile.findOne({
       $or: [{ _id: playerId }, { userId: playerId }],
@@ -213,6 +226,8 @@ export class PlayerCareerService {
         profile.clubLogo = currentClubItem.logoUrl;
       }
       await UserModel.findByIdAndUpdate(profile.userId, { currentClub: currentClubItem.clubName });
+    } else {
+      await this.clearCurrentClub(profile);
     }
     await profile.save();
     await playerCacheService.invalidatePlayerCache(profile._id, profile.userId);
@@ -440,6 +455,9 @@ export class PlayerCareerService {
     }
 
     profile.clubHistory!.splice(clubIndex, 1);
+    if (removedClub?.isCurrent) {
+      await this.clearCurrentClub(profile);
+    }
     await profile.save();
     await playerCacheService.invalidatePlayerCache(profile._id, profile.userId);
 

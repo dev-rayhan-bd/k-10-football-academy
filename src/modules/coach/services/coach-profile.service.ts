@@ -25,6 +25,16 @@ const parseIfJson = (val: any) => {
   return val;
 };
 
+/**
+ * No club in the career timeline is marked current any more: drop the stale current
+ * club so profile and FIFA card stop showing it. A coach linked to an academy keeps it.
+ */
+const clearCoachCurrentClub = (profile: any) => {
+  if (profile.academyId) return;
+  profile.currentClub = '';
+  profile.clubLogo = '';
+};
+
 export class CoachProfileService {
   async createProfile(payload: Partial<ICoachProfile>) {
     const existing = await CoachProfile.findOne({ userId: payload.userId });
@@ -515,6 +525,8 @@ export class CoachProfileService {
         if (current) {
           profile.currentClub = current.clubName;
           if (current.logoUrl) profile.clubLogo = current.logoUrl;
+        } else {
+          clearCoachCurrentClub(profile);
         }
       }
     }
@@ -771,6 +783,8 @@ export class CoachProfileService {
       if (existing.logoUrl) {
         profile.clubLogo = existing.logoUrl;
       }
+    } else if (!clubs.some((c: any) => c.isCurrent)) {
+      clearCoachCurrentClub(profile);
     }
 
     profile.markModified('clubHistory');
@@ -807,6 +821,9 @@ export class CoachProfileService {
     }
 
     clubs.splice(index, 1);
+    if (removed.isCurrent) {
+      clearCoachCurrentClub(profile);
+    }
     profile.markModified('clubHistory');
     await profile.save();
     await coachCacheService.invalidateCoachCache(profile._id, profile.userId);

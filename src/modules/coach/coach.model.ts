@@ -58,6 +58,8 @@ const ClubHistorySchema = new Schema(
     clubName: { type: String, required: true },
     role: { type: String, default: 'Head Coach' },
     period: { type: String, required: true },
+    from: { type: String },
+    to: { type: String },
     startYear: { type: Number },
     endYear: { type: Number },
     isCurrent: { type: Boolean, default: false },

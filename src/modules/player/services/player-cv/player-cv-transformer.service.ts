@@ -793,8 +793,15 @@ export class PlayerCvTransformerService {
               ? aggregatedProfile.user.avatar
               : '';
 
+    // The club marked current in the career timeline is the one shown on the card/profile
+    const currentClubEntry = (aggregatedProfile.clubHistory || []).find((c: any) => c.isCurrent);
+    const cardClubName = currentClubEntry?.clubName || currentClub || '';
+    const cardClubLogo = currentClubEntry?.logoUrl || aggregatedProfile.clubLogo || '';
+
     const fifaCardStats = {
       overallRating,
+      currentClub: cardClubName,
+      clubLogo: cardClubLogo,
       position: formatCardPosition(aggregatedProfile.position || ''),
       pac: pacScore,
       sho: shoScore,
@@ -981,10 +988,8 @@ export class PlayerCvTransformerService {
       playerStyles: aggregatedProfile.playerStyles || [],
       languages: aggregatedProfile.languages || [],
       accomplishments: aggregatedProfile.accomplishments || [],
-      clubLogo:
-        aggregatedProfile.clubLogo ||
-        aggregatedProfile.clubHistory?.find((c: any) => c.isCurrent)?.logoUrl ||
-        '',
+      currentClub: cardClubName,
+      clubLogo: cardClubLogo,
       clubHistory: (aggregatedProfile.clubHistory || []).map((c: any) => {
         let from = c.from;
         let to = c.to;
